@@ -25,6 +25,14 @@ export class UserRepository {
         })
     }
 
+    async findAll(): Promise<User[]> {
+        return prisma.user.findMany({
+            orderBy: {
+                id: 'asc'
+            }
+        })
+    }
+
     async getEmailsByIds(userIds: number[]) {
         const users = await prisma.user.findMany({
             where: {

@@ -11,6 +11,11 @@ class UserController {
         const user = await service.findById(userId)
         res.status(200).json(user)
     }
+
+    async getAllUsers(_req: Request, res: Response) {
+        const users = await service.findAllUsers()
+        res.status(200).json(users)
+    }
 }
 
 export const userController = new UserController()
