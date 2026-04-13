@@ -56,4 +56,14 @@ export class UserService {
 
         return this.toDBUserDTO(user)
     }
+
+    async findAllUsers(): Promise<DBUserDTO[]> {
+        const users = await this.userRepository.findAll()
+
+        logger.info("Fetched all users successfully", {
+            count: users.length
+        })
+
+        return users.map((user) => this.toDBUserDTO(user))
+    }
 }
