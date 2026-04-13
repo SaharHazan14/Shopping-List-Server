@@ -2,20 +2,22 @@ import jwt from "jsonwebtoken"
 import jwksClient from "jwks-rsa"
 import logger from "../../logger.js"
 
-const region = process.env.AWS_REGION
-const userPoolId = process.env.COGNITO_USER_POOL_ID
-const clientId = process.env.COGNITO_CLIENT_ID
+function getIssuer() {
+    const region = process.env.AWS_REGION
+    const userPoolId = process.env.COGNITO_USER_POOL_ID
+    return `https://cognito-idp.${region}.amazonaws.com/${userPoolId}`
+}
 
-const issuer = `https://cognito-idp.${region}.amazonaws.com/${userPoolId}`
-
-const client = jwksClient({
-    jwksUri: `${issuer}/.well-known/jwks.json`,
-    cache: true,
-    rateLimit: true
-})
+function getClient() {
+    return jwksClient({
+        jwksUri: `${getIssuer()}/.well-known/jwks.json`,
+        cache: true,
+        rateLimit: true
+    })
+}
 
 function getKey(header: jwt.JwtHeader, callback: jwt.SigningKeyCallback) {
-    client.getSigningKey(header.kid!, function (err, key) {
+    getClient().getSigningKey(header.kid!, function (err, key) {
         if (err) {
             logger.error('Failed to get signing key', { kid: header.kid, error: err })
             callback(err, undefined)
@@ -33,7 +35,7 @@ export function verifyCognitoIdToken(token: string): Promise<any> {
             token,
             getKey,
             {
-                issuer,
+                issuer: getIssuer(),
                 algorithms: ["RS256"]
             },
             (err, decoded) => {
@@ -47,7 +49,7 @@ export function verifyCognitoIdToken(token: string): Promise<any> {
                     return reject(new Error("Expected ID token"))
                 }
 
-                if (payload.aud !== clientId) {
+                if (payload.aud !== process.env.COGNITO_CLIENT_ID) {
                     return reject(new Error("Invalid audience"))
                 }
 
@@ -63,7 +65,7 @@ export function verifyCognitoAccessToken(token: string): Promise<any> {
             token,
             getKey,
             {
-                issuer,
+                issuer: getIssuer(),
                 algorithms: ["RS256"]
             },
             (err, decoded) => {
@@ -75,7 +77,7 @@ export function verifyCognitoAccessToken(token: string): Promise<any> {
                     return reject(new Error("Expected access token"))
                 }
 
-                if (payload.client_id !== clientId) {
+                if (payload.client_id !== process.env.COGNITO_CLIENT_ID) {
                     return reject(new Error("Invalid client_id"))
                 }
 
